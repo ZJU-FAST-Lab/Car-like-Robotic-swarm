@@ -1,0 +1,28 @@
+--- a/src/Minco/traj_planner/src/kino_astar.cpp
++++ b/src/Minco/traj_planner/src/kino_astar.cpp
+@@ -505,9 +505,11 @@
+         tmp_g_score += traj_steer_penalty * std::fabs(input[0]) * std::fabs(input[1]);
+         tmp_g_score += traj_steer_change_penalty * std::fabs(input[0]-cur_node->input[0]);
+         tmp_g_score += cur_node->g_score;
+-        if(last_path_pos_.size() != 0)
++        static const bool use_tg = ros::param::param<bool>("/ablation/topology_guidance", true);
++        static const int guided_nodes = ros::param::param<int>("/ablation/guided_nodes", 20);
++        if(use_tg && last_path_pos_.size() != 0)
+         {
+-          if(cur_node->number < 20 && cur_node->number + nearest_idx_ < last_path_pos_.size())
++          if(cur_node->number < guided_nodes && cur_node->number + nearest_idx_ < last_path_pos_.size())
+           {
+             Eigen::Vector2d last_nearest_pos = last_path_pos_[nearest_idx_ + cur_node->number];
+             bool collision_between_two_nodes;
+@@ -1177,6 +1179,11 @@
+               }              
+           }
+ 
++          // without speed planning: take the bang-bang profile from the start state, colliding or not
++          static const bool use_sp = ros::param::param<bool>("/ablation/speed_planning", true);
++          if(!use_sp)
++              one_shot_success = true;
++
+           if(one_shot_success)
+           {
+               double shot_start_vel = cur_node->end_vel;
